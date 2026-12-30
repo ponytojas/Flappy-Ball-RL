@@ -1,194 +1,62 @@
 # Flappy-Ball RL
 
-A reinforcement learning demonstration where AI agents learn to play a Flappy Bird-like game using evolutionary neural networks.
+Small neural networks learn to fly between pipes by evolution, live in the browser. Watch a population climb ten levels, look inside the network that is flying, race four algorithms, and play against any generation.
 
-## Inspiration
+Inspired by [this post from @TanayVasishtha](https://x.com/tanayvasishtha/status/1957363146240545216).
 
-This project is heavily inspired by [this tweet from @TanayVasishtha](https://x.com/tanayvasishtha/status/1957363146240545216?s=46)
+## Run it
 
-## 🎯 Overview
-
-This project implements a population-based evolutionary learning system where hundreds of neural network agents simultaneously learn to navigate through moving obstacles. The agents use simple feed-forward networks and evolve over generations through genetic algorithms with fitness-based selection.
-
-## 🚀 Features
-
-- **Population Training**: 50-500 AI agents learning simultaneously
-- **Real-time Visualization**: Watch agents learn and improve over generations
-- **Interactive Controls**: Adjust physics, neural network parameters, and evolution settings
-- **Performance Analytics**: Live fitness charts and generation statistics
-- **Persistence**: Save and load the best-performing agents
-- **Deterministic**: Fully reproducible results with seed-based randomness
-
-## 🧠 AI Architecture
-
-### Neural Network
-
-- **Input Layer**: 6 neurons (position, velocity, gap information)
-- **Hidden Layers**: 8 → 4 neurons with tanh activation
-- **Output Layer**: 1 neuron with sigmoid activation (jump probability)
-
-### Evolution Strategy
-
-- **Selection**: Elite preservation + rank-based selection
-- **Mutation**: Gaussian noise with adaptive decay
-- **Diversity**: Random genome injection each generation
-- **Fitness**: Survival distance through the obstacle course
-
-## 🎮 Controls
-
-### Keyboard Shortcuts
-
-- `P` - Pause/Resume training
-- `R` - Reset population and restart
-- `B` - Playback best agent (demo mode)
-
-### UI Controls
-
-- **Population Settings**: Size, action threshold, mutation parameters
-- **Physics**: Gravity, jump impulse, terminal velocity
-- **World**: Scroll speed, gap height, pipe spacing
-- **Performance**: Steps per frame, visualization options
-
-## 📊 Game Mechanics
-
-### World Physics
-
-- **Gravity**: Constant downward acceleration
-- **Jump**: Instantaneous upward velocity impulse
-- **Collision**: Ball radius vs. pipe boundaries
-- **Scrolling**: Fixed horizontal movement speed
-
-### Pipe Generation
-
-- **Gap Height**: Constant opening size
-- **Vertical Position**: Smooth random walk within bounds
-- **Spacing**: Regular horizontal intervals
-- **Generation**: Procedural, deterministic based on seed
-
-## 🛠️ Technical Implementation
-
-### Technologies
-
-- **React 19** + **TypeScript** - UI framework
-- **Vite** - Build tool and dev server
-- **Canvas 2D API** - High-performance rendering
-- **Vitest** - Testing framework
-
-### Architecture
-
-- **Modular Design**: Separate concerns for NN, evolution, world, rendering
-- **Zero Dependencies**: Custom implementations for RNG, math utilities
-- **Type Safety**: Full TypeScript coverage with strict mode
-- **Performance**: 60 FPS with hundreds of agents
-
-### Key Modules
-
-- `game/nn.ts` - Neural network forward pass and genome handling
-- `game/evolve.ts` - Genetic algorithm implementation
-- `game/world.ts` - Physics simulation and collision detection
-- `game/sim.ts` - Training loop orchestration
-- `game/render.ts` - Canvas rendering optimizations
-
-## 🏃‍♂️ Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- pnpm (recommended) or npm
-
-### Installation
+Needs Node.js 24.15 or newer and pnpm. The pnpm version is pinned in `package.json`.
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd auto-flappy
-
-# Install dependencies
 pnpm install
-
-# Start development server
-pnpm dev
-
-# Run tests
-pnpm test
-
-# Build for production
-pnpm build
+pnpm dev      # development server
+pnpm check    # format, lint, types, build and tests
 ```
 
-### Usage
+`pnpm format` and `pnpm lint:fix` use oxfmt and oxlint.
 
-1. Open <http://localhost:5173> in your browser
-2. Click "Start" to begin training
-3. Adjust parameters in the control panel
-4. Watch agents evolve and improve over generations!
+## Deployment
 
-## 📈 Training Tips
+Every push to `main` is deployed to [flappy.ponytojas.dev](https://flappy.ponytojas.dev). The `Dockerfile` builds the site and serves it with nginx on port 80.
 
-### Optimal Settings
+## How it learns
 
-- **Population Size**: 200-300 for good diversity vs. performance
-- **Elite Count**: 10-20% of population
-- **Mutation Sigma**: Start at 0.2, let it decay naturally
-- **Gap Height**: 140px provides moderate difficulty
+- **Network:** 5 inputs, 4 tanh neurons and 1 output, 29 weights in total. The inputs are height to the gap, fall speed, distance to the pipe, own height and gap speed. The agent jumps when the output is above zero.
+- **Training:** every agent flies 3 courses of 20 pipes per generation. Courses are new each generation, so agents cannot memorise them.
+- **Fitness:** pipes cleared, plus partial credit below 1 for progress and for how close the crash was to the gap. One more pipe always wins.
+- **Champion:** the best agent of each generation flies 20 fixed test courses of 50 pipes that are never used for training. It replaces the champion only if it does better there.
+- **Levels:** gaps get narrower and flight faster, then the pipes start to move. Agents move up when the best one averages 45 of 50 test pipes, confirmed on a second set of courses. A custom course has no levels.
 
-### Debugging
+| Algorithm              | Next generation                                                             |
+| ---------------------- | --------------------------------------------------------------------------- |
+| Genetic algorithm      | Keeps the top 5%, mixes tournament winners and mutates some weights         |
+| Evolution strategy     | Keeps the top 20% and fills up with mutated copies                          |
+| Differential evolution | Challenges half the agents with blends of others, on the same courses       |
+| Particle swarm         | Moves each agent towards its own best network and the best one in the swarm |
 
-- Use "Show All Agents" to see population diversity
-- Monitor mutation sigma - too low = stagnation, too high = chaos
-- Save best genomes when you find good performers
-- Try different seeds for varied training scenarios
+Every algorithm flies the same number of agents on the same courses, so a race between them is fair. Level 10 is hard on purpose: most runs get there, but the best agents seen so far clear about 42 of its 50 pipes.
 
-## 🔬 Experiments
+Training runs in a Web Worker. At normal speeds the page replays each generation exactly as it was trained. At Max, training runs ahead and the page shows its latest best agent.
 
-Try these variations to explore different learning dynamics:
+The same seed and settings always produce the same training, at any speed. Some worlds are physically impossible, for example a strong jump with a narrow gap. The settings panel warns about them.
 
-1. **Difficulty Scaling**: Gradually reduce gap height over generations
-2. **Multi-Objective**: Add speed bonus to fitness function
-3. **Curriculum Learning**: Start with easier pipe spacing
-4. **Network Architecture**: Experiment with different layer sizes
-5. **Selection Pressure**: Vary elite count and mutation rates
+## Controls
 
-## 📋 Performance Notes
+- **Space:** start or pause training. In Play, flap.
+- **Watch and Play** use the champion or the best agent of any generation since the page was loaded. Play remembers your best result on each level.
+- **View** shows all agents, a map of where the network would jump, and turns on sound.
+- **Network:** hover, tap or use the arrow keys on a neuron to see its sum. Hover a connection to see its weight.
+- **Speed and View** apply immediately. The settings panel waits for **Apply and restart**, which can be undone.
+- The best champion is saved in the browser. It can be exported and imported as JSON, or shared as a link that contains the whole network.
 
-### Optimization Features
+## Code
 
-- Efficient collision detection using spatial bounds
-- Minimal garbage collection through object reuse
-- Canvas rendering optimizations (off-screen culling)
-- Configurable simulation speed (steps per frame)
+- `src/engine`: simulation, network, optimizers, trainer and levels, saved champions and links. No DOM or React, except `localStorage` in `persist.ts`.
+- `src/app`: the training worker, the store that replays its generations, and the frame loop.
+- `src/ui`: React components and canvas drawing.
+- `tests/learning`: trains every algorithm and fails if it cannot reach level 4 or its agents cannot fly unseen courses.
 
-### Browser Compatibility
+## License
 
-- Modern browsers with Canvas 2D support
-- Recommended: Chrome/Firefox for best performance
-- Mobile: Basic functionality, desktop recommended for full experience
-
-## 🧪 Testing
-
-Comprehensive test suite covering:
-
-- Neural network determinism and output bounds
-- Evolution algorithm correctness and population invariants  
-- World physics and collision detection edge cases
-- Genetic operators (selection, mutation, crossover)
-
-```bash
-# Run all tests
-pnpm test
-
-# Watch mode for development
-pnpm test:watch
-```
-
-## 🎯 Future Enhancements
-
-- **Policy Gradient Methods**: Compare with REINFORCE/PPO
-- **Multi-Agent Scenarios**: Competitive/cooperative variants
-- **Neural Architecture Search**: Evolve network topology
-- **Transfer Learning**: Pre-trained agents for different environments
-- **Real-time Analysis**: Network visualization and weight evolution
-
-## 📜 License
-
-MIT License - feel free to experiment and extend!
+MIT
